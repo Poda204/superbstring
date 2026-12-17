@@ -92,6 +92,52 @@ const chunks = chunkText(removeMarkdown(markdown), {
 // Every chunk is at most 8 tokens.
 ```
 
+### Use it as a LangChain.js text splitter
+
+Wrap `chunkText` in a LangChain `TextSplitter` to use it anywhere LangChain expects a splitter, such as before you add documents to a vector store. Install `@langchain/textsplitters` and `js-tiktoken` separately.
+
+```javascript
+import { TextSplitter } from "@langchain/textsplitters";
+import { getEncoding } from "js-tiktoken";
+import { chunkText, removeMarkdown, stripHtml } from "superbstring";
+
+class SuperbstringTextSplitter extends TextSplitter {
+  constructor({ length = (text) => text.length, ...fields } = {}) {
+    super({ ...fields, lengthFunction: length });
+    this.length = length;
+  }
+
+  async splitText(text) {
+    return chunkText(text, {
+      maxLength: this.chunkSize,
+      overlap: this.chunkOverlap,
+      length: this.length,
+    });
+  }
+}
+
+const encoder = getEncoding("cl100k_base");
+
+const splitter = new SuperbstringTextSplitter({
+  chunkSize: 500,
+  chunkOverlap: 50,
+  length: (text) => encoder.encode(text).length,
+});
+
+const html = `<article>
+<h2>Rate limits</h2>
+<p>Each key can send **60 requests** per minute.</p>
+</article>`;
+
+const docs = await splitter.createDocuments(
+  [removeMarkdown(stripHtml(html)).trim()],
+  [{ source: "rate-limits.html" }],
+);
+// Each document has at most 500 tokens and keeps { source: "rate-limits.html" } in its metadata.
+```
+
+`chunkSize` and `chunkOverlap` are measured with `length`, so here they count tokens. The `length` function must return a number right away, because `chunkText` does not accept an async function.
+
 ### Read JSON from a model reply
 
 ```javascript
