@@ -138,6 +138,8 @@ const docs = await splitter.createDocuments(
 
 `chunkSize` and `chunkOverlap` are measured with `length`, so here they count tokens. The `length` function must return a number right away, because `chunkText` does not accept an async function.
 
+For a longer walkthrough, read [How to split text by token limit in JavaScript without cutting words](https://dev.to/sharjeelfaiq/how-to-split-text-by-token-limit-in-javascript-without-cutting-words-4m1j).
+
 ### Read JSON from a model reply
 
 ```javascript
