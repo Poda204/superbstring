@@ -428,7 +428,7 @@ const block: CodeBlock = { language: "js", code: "console.log(1);" };
 - `extractJson` returns the first match, so a citation such as `[1]` before your data counts as an array. Types are not checked at runtime.
 - `stripHtml` removes tags for text cleanup; it is not a browser security sanitizer.
 - `removeMarkdown` is lightweight cleanup, not a full Markdown parser.
-- `safeJsonParse` does not repair invalid JSON.
+- `safeJsonParse` does not repair invalid JSON. Its type parameter is not checked at runtime.
 - `getRandomCharacters` and `zalgo` use `Math.random()` and are not cryptographically secure.
 - `reverse` reverses UTF-16 code units, so complex Unicode characters can be split.
 - `charCount` counts Unicode code points, not grapheme clusters.

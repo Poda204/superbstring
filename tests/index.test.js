@@ -573,6 +573,26 @@ test("safeJsonParse returns parsed JSON or fallback without throwing", () => {
   assert.equal(superbString.safeJsonParse("{bad", "fallback"), "fallback");
 });
 
+test("safeJsonParse declaration returns the requested type", () => {
+  const declarations = fs.readFileSync(
+    path.join(__dirname, "..", "dist", "index.d.ts"),
+    "utf8"
+  );
+
+  assert.match(
+    declarations,
+    /export declare function safeJsonParse\(str: string\): unknown;/
+  );
+  assert.match(
+    declarations,
+    /export declare function safeJsonParse<T>\(str: string\): T \| null;/
+  );
+  assert.match(
+    declarations,
+    /export declare function safeJsonParse<T>\(str: string, fallback: T\): T;/
+  );
+});
+
 test("extractJson finds the first object or array in surrounding text", () => {
   const { extractJson } = superbString;
   assert.deepEqual(extractJson('Sure:\n```json\n{"a":1}\n```'), { a: 1 });
