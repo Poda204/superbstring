@@ -6,6 +6,8 @@ This project follows the spirit of [Keep a Changelog](https://keepachangelog.com
 
 ## [Unreleased]
 
+## [2.7.1]
+
 ### Fixed
 
 - `safeJsonParse<T>` now returns `T` when you pass a fallback and `T | null` when you don't. Before, the result was always `unknown`, so it needed a cast. Calls without a type parameter still return `unknown`, and runtime behavior is unchanged.
