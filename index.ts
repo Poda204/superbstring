@@ -1396,21 +1396,24 @@ export const removeCodeBlocks = (str: string) => {
 /**
  * Parses JSON without throwing.
  *
+ * The type parameter `T` is not checked at runtime. It only tells TypeScript
+ * what shape you expect.
+ *
  * @param {string} str - The JSON string to parse.
  * @param {unknown} [fallback=null] - The value returned when parsing fails.
  * @returns {unknown} Parsed JSON or the fallback value.
  */
-export const safeJsonParse = <T = unknown>(
-  str: string,
-  fallback?: T
-): unknown | T => {
+export function safeJsonParse(str: string): unknown;
+export function safeJsonParse<T>(str: string): T | null;
+export function safeJsonParse<T>(str: string, fallback: T): T;
+export function safeJsonParse(str: string, fallback?: unknown): unknown {
   try {
     const parsedJson = JSON.parse(str);
     return parsedJson;
   } catch (error) {
     return fallback === undefined ? null : fallback;
   }
-};
+}
 
 /**
  * Finds where the JSON object or array at `start` ends.
