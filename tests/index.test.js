@@ -358,6 +358,26 @@ test("stripHtml separates block elements and drops script/style content", () => 
   assert.equal(superbString.stripHtml("<DIV>One</DIV> <div>Two</div>"), "One\nTwo");
 });
 
+test("stripHtml handles apostrophes in unquoted attribute values", () => {
+  assert.equal(superbString.stripHtml("<img alt=Bob's>Hi <b>there</b>"), "Hi there");
+  assert.equal(superbString.stripHtml("<a title=it's>text</a>"), "text");
+  assert.equal(superbString.stripHtml("<a href=/?q='x>text</a> <b>more</b>"), "text more");
+  assert.equal(superbString.stripHtml('<a title = "x > y">t</a>'), "t");
+  assert.equal(superbString.stripHtml("<a title='x > y' alt=Bob's>t</a>"), "t");
+});
+
+test("stripHtml stays fast on many block elements and long runs of spaces", () => {
+  const cases = [
+    ["<p>some words</p>".repeat(50000), Array(50000).fill("some words").join("\n")],
+    ["<p>a" + " ".repeat(100000) + "b</p><p>c</p>", "a" + " ".repeat(100000) + "b\nc"],
+  ];
+  for (const [input, expected] of cases) {
+    const startedAt = Date.now();
+    assert.ok(superbString.stripHtml(input) === expected);
+    assert.ok(Date.now() - startedAt < 3000);
+  }
+});
+
 test("removeMarkdown removes common lightweight markdown syntax", () => {
   assert.equal(
     superbString.removeMarkdown("# Title\n- **Hello** _world_ [site](https://example.com) `code`\n> quote"),

@@ -9,6 +9,7 @@ This project follows the spirit of [Keep a Changelog](https://keepachangelog.com
 ### Fixed
 
 - `removeExtraSpaces` preserves spaces before brackets, currency signs, operators, and accented letters while still removing spaces before closing punctuation.
+- `stripHtml` puts a newline where a block element or `<br>` separated text, removes `<script>` and `<style>` with their content, and handles `>` inside quoted attribute values.
 
 ## [2.7.1]
 
