@@ -3,6 +3,3 @@ dist/
 .codegraph/
 *.tgz
 graphify-out/
-.env
-.env.*
-!.env.example
