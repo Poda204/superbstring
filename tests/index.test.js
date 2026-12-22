@@ -339,6 +339,17 @@ test("stripHtml removes tags, comments, and attributes", () => {
   assert.equal(superbString.stripHtml("2 < 3 and <broken"), "2 < 3 and <broken");
 });
 
+test("stripHtml separates block elements and drops script/style content", () => {
+  assert.equal(superbString.stripHtml("<p>One</p><p>Two</p>"), "One\nTwo");
+  assert.equal(superbString.stripHtml("a<br>b"), "a\nb");
+  assert.equal(superbString.stripHtml("<style>p{color:red}</style>Hi"), "Hi");
+  assert.equal(superbString.stripHtml("a<script>if (a < b) { go(); }</script>b"), "ab");
+  assert.equal(superbString.stripHtml('<a title="x > y">t</a>'), "t");
+  assert.equal(superbString.stripHtml("<p>Hello <strong>world</strong></p>"), "Hello world");
+  assert.equal(superbString.stripHtml("<ul><li>One</li><li>Two</li></ul>"), "One\nTwo");
+  assert.equal(superbString.stripHtml("<DIV>One</DIV> <div>Two</div>"), "One\nTwo");
+});
+
 test("removeMarkdown removes common lightweight markdown syntax", () => {
   assert.equal(
     superbString.removeMarkdown("# Title\n- **Hello** _world_ [site](https://example.com) `code`\n> quote"),

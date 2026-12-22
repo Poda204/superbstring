@@ -469,35 +469,97 @@ export const normalizeLineEndings = (
  * @param {string} str - The input string.
  * @returns {string} The text with HTML tags removed.
  */
+const blockTags = new Set([
+  "address", "article", "aside", "blockquote", "br", "dd", "div", "dl", "dt",
+  "fieldset", "figcaption", "figure", "footer", "form", "h1", "h2", "h3", "h4",
+  "h5", "h6", "header", "hr", "li", "main", "nav", "ol", "p", "pre", "section",
+  "table", "tbody", "tfoot", "thead", "tr", "ul",
+]);
+
 export const stripHtml = (str: string) => {
   // Scans once instead of using one regular expression, which is quadratic on unclosed tags.
   let htmlFreeStr = "";
   let copiedTo = 0;
   let index = str.indexOf("<");
   let hasCommentEnd = true;
+  // A block element or <br> separates text with one newline, but only between
+  // two pieces of text: leading/trailing separators are dropped so that, for
+  // example, "<p>Hello <strong>world</strong></p>" stays "Hello world".
+  let pendingNewline = false;
+
+  const appendText = (text: string) => {
+    if (text === "") {
+      return;
+    }
+    if (pendingNewline) {
+      if (/^\s+$/.test(text)) {
+        return; // Whitespace between block elements adds nothing.
+      }
+      if (htmlFreeStr !== "" && !htmlFreeStr.endsWith("\n") && !text.startsWith("\n")) {
+        htmlFreeStr = htmlFreeStr.replace(/[ \t]+$/, "") + "\n";
+        text = text.replace(/^[ \t]+/, "");
+      }
+      pendingNewline = false;
+    }
+    htmlFreeStr += text;
+  };
 
   while (index !== -1) {
     let end = -1;
+    let separator = false;
     if (hasCommentEnd && str.startsWith("<!--", index)) {
       const commentEnd = str.indexOf("-->", index + 4);
       hasCommentEnd = commentEnd !== -1;
       end = hasCommentEnd ? commentEnd + 3 : -1;
-    } else if (/^<\/?[A-Za-z]/.test(str.slice(index, index + 3))) {
-      const tagEnd = str.indexOf(">", index + 2);
-      if (tagEnd === -1) {
-        break;
+    } else {
+      const tag = /^<(\/?)([A-Za-z][A-Za-z0-9-]*)/.exec(str.slice(index, index + 64));
+      if (tag) {
+        // Find the closing ">", ignoring any ">" inside quoted attribute values.
+        let quote = "";
+        let tagEnd = -1;
+        for (let i = index + tag[0].length; i < str.length; i++) {
+          const char = str.charAt(i);
+          if (quote !== "") {
+            if (char === quote) {
+              quote = "";
+            }
+          } else if (char === '"' || char === "'") {
+            quote = char;
+          } else if (char === ">") {
+            tagEnd = i;
+            break;
+          }
+        }
+        if (tagEnd === -1) {
+          break; // Unclosed tag: keep the rest of the input as text.
+        }
+        end = tagEnd + 1;
+        const name = tag[2].toLowerCase();
+        const isClosing = tag[1] === "/";
+        const isSelfClosing = /\/\s*$/.test(str.slice(index, tagEnd));
+        separator = blockTags.has(name);
+        if (!isClosing && !isSelfClosing && (name === "script" || name === "style")) {
+          // Drop the element together with its content.
+          const closeTag = new RegExp(`</${name}\\s*>`, "gi");
+          closeTag.lastIndex = end;
+          const close = closeTag.exec(str);
+          end = close ? close.index + close[0].length : str.length;
+        }
       }
-      end = tagEnd + 1;
     }
 
     if (end !== -1) {
-      htmlFreeStr += str.slice(copiedTo, index);
+      appendText(str.slice(copiedTo, index));
       copiedTo = end;
+      if (separator) {
+        pendingNewline = true;
+      }
     }
     index = str.indexOf("<", end === -1 ? index + 1 : end);
   }
 
-  return htmlFreeStr + str.slice(copiedTo);
+  appendText(str.slice(copiedTo));
+  return htmlFreeStr;
 };
 
 const isMarkdownWordChar = (char: string) => {
