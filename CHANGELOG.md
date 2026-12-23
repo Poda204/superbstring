@@ -6,6 +6,8 @@ This project follows the spirit of [Keep a Changelog](https://keepachangelog.com
 
 ## [Unreleased]
 
+## [2.7.2]
+
 ### Fixed
 
 - `removeExtraSpaces` preserves spaces before brackets, currency signs, operators, and accented letters while still removing spaces before closing punctuation.
