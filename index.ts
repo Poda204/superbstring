@@ -463,12 +463,6 @@ export const normalizeLineEndings = (
   return normalizedStr;
 };
 
-/**
- * Removes HTML comments and tags from a string.
- *
- * @param {string} str - The input string.
- * @returns {string} The text with HTML tags removed.
- */
 const blockTags = new Set([
   "address", "article", "aside", "blockquote", "br", "dd", "div", "dl", "dt",
   "fieldset", "figcaption", "figure", "footer", "form", "h1", "h2", "h3", "h4",
@@ -476,9 +470,15 @@ const blockTags = new Set([
   "table", "tbody", "tfoot", "thead", "tr", "ul",
 ]);
 
+/**
+ * Removes HTML comments and tags from a string.
+ *
+ * @param {string} str - The input string.
+ * @returns {string} The text with HTML tags removed.
+ */
 export const stripHtml = (str: string) => {
   // Scans once instead of using one regular expression, which is quadratic on unclosed tags.
-  let htmlFreeStr = "";
+  const parts: string[] = [];
   let copiedTo = 0;
   let index = str.indexOf("<");
   let hasCommentEnd = true;
@@ -486,6 +486,22 @@ export const stripHtml = (str: string) => {
   // two pieces of text: leading/trailing separators are dropped so that, for
   // example, "<p>Hello <strong>world</strong></p>" stays "Hello world".
   let pendingNewline = false;
+
+  // Works on the last pieces only, because rescanning all the output is quadratic.
+  const trimTrailingSpaces = () => {
+    while (parts.length > 0) {
+      const last = parts[parts.length - 1];
+      let end = last.length;
+      while (end > 0 && (last[end - 1] === " " || last[end - 1] === "\t")) {
+        end--;
+      }
+      if (end > 0) {
+        parts[parts.length - 1] = last.slice(0, end);
+        return;
+      }
+      parts.pop();
+    }
+  };
 
   const appendText = (text: string) => {
     if (text === "") {
@@ -495,13 +511,14 @@ export const stripHtml = (str: string) => {
       if (/^\s+$/.test(text)) {
         return; // Whitespace between block elements adds nothing.
       }
-      if (htmlFreeStr !== "" && !htmlFreeStr.endsWith("\n") && !text.startsWith("\n")) {
-        htmlFreeStr = htmlFreeStr.replace(/[ \t]+$/, "") + "\n";
+      if (parts.length > 0 && !parts[parts.length - 1].endsWith("\n") && !text.startsWith("\n")) {
+        trimTrailingSpaces();
+        parts.push("\n");
         text = text.replace(/^[ \t]+/, "");
       }
       pendingNewline = false;
     }
-    htmlFreeStr += text;
+    parts.push(text);
   };
 
   while (index !== -1) {
@@ -515,19 +532,32 @@ export const stripHtml = (str: string) => {
       const tag = /^<(\/?)([A-Za-z][A-Za-z0-9-]*)/.exec(str.slice(index, index + 64));
       if (tag) {
         // Find the closing ">", ignoring any ">" inside quoted attribute values.
+        // A quote only counts at the start of a value, so alt=Bob's is not quoted.
         let quote = "";
+        let valueState: "none" | "expected" | "unquoted" = "none";
         let tagEnd = -1;
         for (let i = index + tag[0].length; i < str.length; i++) {
           const char = str.charAt(i);
           if (quote !== "") {
             if (char === quote) {
               quote = "";
+              valueState = "none";
             }
-          } else if (char === '"' || char === "'") {
-            quote = char;
           } else if (char === ">") {
             tagEnd = i;
             break;
+          } else if (/\s/.test(char)) {
+            if (valueState === "unquoted") {
+              valueState = "none";
+            }
+          } else if (valueState === "expected") {
+            if (char === '"' || char === "'") {
+              quote = char;
+            } else {
+              valueState = "unquoted";
+            }
+          } else if (valueState === "none" && char === "=") {
+            valueState = "expected";
           }
         }
         if (tagEnd === -1) {
@@ -559,7 +589,7 @@ export const stripHtml = (str: string) => {
   }
 
   appendText(str.slice(copiedTo));
-  return htmlFreeStr;
+  return parts.join("");
 };
 
 const isMarkdownWordChar = (char: string) => {
