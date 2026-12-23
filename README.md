@@ -259,7 +259,7 @@ sentenceCount("One. Two! Three?"); // 3
 | `normalizeWhitespace(str)` | Collapse repeated whitespace into single spaces and trim. |
 | `normalizeLineEndings(str, newline?)` | Convert CRLF, CR, and LF to `"\n"` or `"\r\n"`. |
 | `normalizeUnicode(str, form?)` | Normalize Unicode with native `String.prototype.normalize`. |
-| `removeExtraSpaces(str)` | Collapse whitespace, trim, and remove spaces before punctuation. |
+| `removeExtraSpaces(str)` | Collapse whitespace, trim, and remove spaces before `.`, `,`, `!`, `?`, `;`, and `:`. |
 | `removeAllSpaces(str)` | Remove all whitespace. |
 | `removeAllSymbols(str)` | Keep alphanumeric characters and spaces. |
 | `removeDuplicateLines(str)` | Remove repeated lines while keeping first occurrences. |
