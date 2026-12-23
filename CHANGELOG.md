@@ -6,6 +6,10 @@ This project follows the spirit of [Keep a Changelog](https://keepachangelog.com
 
 ## [Unreleased]
 
+### Fixed
+
+- `sentenceCase` requires whitespace after sentence-ending punctuation and capitalizes Unicode letters.
+
 ## [2.7.3]
 
 ### Fixed
