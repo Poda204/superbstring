@@ -1498,11 +1498,96 @@ export const extractCodeBlocks = (str: string) => {
  * @returns {string} The string with code blocks removed.
  */
 export const removeCodeBlocks = (str: string) => {
-  const codeFreeStr = str
-    .replace(/```[^\r\n`]*\r?\n[\s\S]*?```/g, "")
-    .replace(/\n{2,}/g, "\n")
-    .trim();
-  return codeFreeStr;
+  const ranges: Array<[number, number]> = [];
+  let cursor = 0;
+
+  while (cursor < str.length) {
+    const open = str.indexOf("```", cursor);
+    if (open === -1) break;
+    const lineEnd = str.indexOf("\n", open + 3);
+    if (lineEnd === -1) break;
+    const info = str.slice(open + 3, lineEnd);
+    if (info.includes("`")) {
+      cursor = open + 3;
+      continue;
+    }
+    const close = str.indexOf("```", lineEnd + 1);
+    if (close === -1) break;
+    ranges.push([open, close + 3]);
+    cursor = close + 3;
+  }
+
+  if (ranges.length === 0) return str.trim();
+
+  const countLeadingNewlines = (text: string) => {
+    let i = 0;
+    let count = 0;
+    while (i < text.length) {
+      if (text[i] === "\r" && text[i + 1] === "\n") {
+        i += 2;
+        count++;
+      } else if (text[i] === "\n") {
+        i++;
+        count++;
+      } else {
+        break;
+      }
+    }
+    return { count, rest: text.slice(i) };
+  };
+
+  const countTrailingNewlines = (text: string) => {
+    let i = text.length;
+    let count = 0;
+    while (i > 0) {
+      if (text[i - 1] === "\n") {
+        i -= i >= 2 && text[i - 2] === "\r" ? 2 : 1;
+        count++;
+      } else {
+        break;
+      }
+    }
+    return { count, rest: text.slice(0, i) };
+  };
+
+  let out = "";
+  let pos = 0;
+  let pendingNewlines = 0;
+  let removedBefore = false;
+
+  for (const [start, end] of ranges) {
+    const chunk = str.slice(pos, start);
+    if (!removedBefore) {
+      const trailing = countTrailingNewlines(chunk);
+      out = trailing.rest;
+      pendingNewlines = trailing.count;
+      removedBefore = true;
+    } else {
+      const leading = countLeadingNewlines(chunk);
+      if (leading.rest.trim() === "") {
+        const trailing = countTrailingNewlines(chunk);
+        pendingNewlines = Math.min(Math.max(pendingNewlines, leading.count, trailing.count), 2);
+      } else {
+        if (out.length > 0) {
+          out += "\n".repeat(Math.min(Math.max(pendingNewlines, leading.count), 2));
+        }
+        const trailing = countTrailingNewlines(leading.rest);
+        out += trailing.rest;
+        pendingNewlines = trailing.count;
+      }
+    }
+    pos = end;
+  }
+
+  const tail = countLeadingNewlines(str.slice(pos));
+  if (tail.rest.length > 0) {
+    if (out.length > 0) {
+      out += "\n".repeat(Math.min(Math.max(pendingNewlines, tail.count), 2));
+    }
+    out += tail.rest;
+  }
+
+  return out.trim();
 };
 
 /**
