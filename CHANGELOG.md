@@ -6,6 +6,10 @@ This project follows the spirit of [Keep a Changelog](https://keepachangelog.com
 
 ## [Unreleased]
 
+### Fixed
+
+- `stripHtml` separates table cells (`<td>`/`<th>`) with a space, adds `<option>`, `<summary>`, and `<details>` as block breaks, and removes `<!DOCTYPE ...>` declarations.
+
 ## [2.7.3]
 
 ### Fixed
