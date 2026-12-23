@@ -799,10 +799,30 @@ export const removeMarkdown = (str: string) => {
     .trim();
 };
 
+const trailingUrlPunctuation = new Set([".", ",", "!", "?", ";", ":", "`"]);
+
 const trimTrailingUrlPunctuation = (url: string) => {
-  return url.replace(/[.,!?;:]+$/g, "").replace(/\)+$/g, (closingParens) => {
-    return closingParens.length > (url.match(/\(/g) || []).length ? "" : closingParens;
-  });
+  let openParens = 0;
+  let closeParens = 0;
+  for (let i = 0; i < url.length; i++) {
+    if (url[i] === "(") openParens++;
+    else if (url[i] === ")") closeParens++;
+  }
+
+  let end = url.length;
+  while (end > 0) {
+    const ch = url[end - 1];
+    if (trailingUrlPunctuation.has(ch)) {
+      end--;
+    } else if (ch === ")" && closeParens > openParens) {
+      end--;
+      closeParens--;
+    } else {
+      break;
+    }
+  }
+
+  return url.slice(0, end);
 };
 
 /**

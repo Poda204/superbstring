@@ -6,6 +6,10 @@ This project follows the spirit of [Keep a Changelog](https://keepachangelog.com
 
 ## [Unreleased]
 
+### Fixed
+
+- `extractUrls` trims unbalanced trailing closing parentheses and trailing backticks iteratively without rescanning long punctuation runs.
+
 ## [2.7.2]
 
 ### Fixed
