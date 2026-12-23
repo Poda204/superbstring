@@ -108,6 +108,14 @@ test("space helpers normalize or remove whitespace", () => {
   assert.equal(superbString.removeAllSpaces(""), "");
 });
 
+test("removeExtraSpaces preserves spaces before non-punctuation symbols and Unicode", () => {
+  for (const input of ["Hello (world)", "cost $5", "2 + 2 = 4", "un élève"]) {
+    assert.equal(superbString.removeExtraSpaces(input), input);
+  }
+  assert.equal(superbString.removeExtraSpaces("Hello , world"), "Hello, world");
+  assert.equal(superbString.removeExtraSpaces("Wait . What ? Yes ! No ; maybe : okay"), "Wait. What? Yes! No; maybe: okay");
+});
+
 test("removeAllSymbols keeps alphanumeric characters and spaces only", () => {
   assert.equal(superbString.removeAllSymbols("Hello, World!"), "Hello World");
   assert.equal(superbString.removeAllSymbols("abc/123_$"), "abc123");
