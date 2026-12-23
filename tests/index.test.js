@@ -452,20 +452,38 @@ test("extractUrls returns http and https URLs without trailing punctuation", () 
   ]);
   assert.deepEqual(superbString.extractUrls("(Go to https://example.com.)"), ["https://example.com"]);
   assert.deepEqual(superbString.extractUrls("`https://a.com`"), ["https://a.com"]);
+  assert.deepEqual(superbString.extractUrls("[https://a.com](https://a.com)"), [
+    "https://a.com",
+    "https://a.com",
+  ]);
+  assert.deepEqual(superbString.extractUrls("[https://a.com]"), ["https://a.com"]);
+  assert.deepEqual(superbString.extractUrls("**https://a.com**"), ["https://a.com"]);
+  assert.deepEqual(superbString.extractUrls("https://a.com/?q[]=1 http://[::1]:3000/x"), [
+    "https://a.com/?q[]=1",
+    "http://[::1]:3000/x",
+  ]);
   assert.deepEqual(superbString.extractUrls("no url"), []);
 });
 
 test("extractUrls stays fast on long runs of punctuation and closing parentheses", () => {
   const dotInput = "http://a" + ".".repeat(40000) + "x";
   const parenInput = "http://a" + ")".repeat(40000) + "x";
+  const bracketInput = "http://a" + "]".repeat(40000) + "x";
+  const starInput = "http://a" + "*".repeat(40000) + "x";
   const trailingDotInput = "https://example.com" + ".".repeat(40000);
   const trailingParenInput = "https://example.com" + ")".repeat(40000);
+  const trailingBracketInput = "https://example.com" + "]".repeat(40000);
+  const trailingStarInput = "https://example.com" + "*".repeat(40000);
 
   for (const [input, expected] of [
     [dotInput, [dotInput]],
     [parenInput, [parenInput]],
+    [bracketInput, [bracketInput]],
+    [starInput, [starInput]],
     [trailingDotInput, ["https://example.com"]],
     [trailingParenInput, ["https://example.com"]],
+    [trailingBracketInput, ["https://example.com"]],
+    [trailingStarInput, ["https://example.com"]],
   ]) {
     const startedAt = Date.now();
     assert.deepEqual(superbString.extractUrls(input), expected);

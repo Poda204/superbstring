@@ -6,6 +6,10 @@ This project follows the spirit of [Keep a Changelog](https://keepachangelog.com
 
 ## [Unreleased]
 
+### Fixed
+
+- `extractUrls` splits Markdown link pairs and trims unbalanced trailing `]` and `*` wrappers while keeping balanced brackets such as query arrays and IPv6 hosts intact.
+
 ## [2.7.3]
 
 ### Fixed
