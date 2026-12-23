@@ -1,6 +1,6 @@
 {
   "name": "superbstring",
-  "version": "2.7.1",
+  "version": "2.7.2",
   "description": "Zero-dependency text preparation for AI and search: token-aware chunking, HTML and Markdown cleanup, JSON extraction, and string utilities.",
   "type": "commonjs",
   "main": "dist/index.js",
