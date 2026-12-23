@@ -447,7 +447,31 @@ test("extractUrls returns http and https URLs without trailing punctuation", () 
     "https://example.com",
     "http://a.test/path?q=1",
   ]);
+  assert.deepEqual(superbString.extractUrls("(see https://en.wikipedia.org/wiki/Foo_(bar))"), [
+    "https://en.wikipedia.org/wiki/Foo_(bar)",
+  ]);
+  assert.deepEqual(superbString.extractUrls("(Go to https://example.com.)"), ["https://example.com"]);
+  assert.deepEqual(superbString.extractUrls("`https://a.com`"), ["https://a.com"]);
   assert.deepEqual(superbString.extractUrls("no url"), []);
+});
+
+test("extractUrls stays fast on long runs of punctuation and closing parentheses", () => {
+  const dotInput = "http://a" + ".".repeat(40000) + "x";
+  const parenInput = "http://a" + ")".repeat(40000) + "x";
+  const trailingDotInput = "https://example.com" + ".".repeat(40000);
+  const trailingParenInput = "https://example.com" + ")".repeat(40000);
+
+  for (const [input, expected] of [
+    [dotInput, [dotInput]],
+    [parenInput, [parenInput]],
+    [trailingDotInput, ["https://example.com"]],
+    [trailingParenInput, ["https://example.com"]],
+  ]) {
+    const startedAt = Date.now();
+    assert.deepEqual(superbString.extractUrls(input), expected);
+    const elapsed = Date.now() - startedAt;
+    assert.ok(elapsed < 1000, `extractUrls took ${elapsed} ms`);
+  }
 });
 
 test("extractEmails returns valid email-looking addresses", () => {
