@@ -602,6 +602,14 @@ test("removeCodeBlocks removes fenced markdown code and keeps prose", () => {
     superbString.removeCodeBlocks("before\n```js\nconsole.log(1);\n```\nafter\n```\nraw\n```"),
     "before\nafter"
   );
+  const withParagraphs = "Para one.\n\nPara two.\n\n```js\nx\n```\n\nPara three.";
+  const cleaned = superbString.removeCodeBlocks(withParagraphs);
+  assert.equal(cleaned, "Para one.\n\nPara two.\n\nPara three.");
+  assert.deepEqual(superbString.splitIntoParagraphs(cleaned), ["Para one.", "Para two.", "Para three."]);
+  assert.equal(
+    superbString.removeCodeBlocks("A\n\n\n```js\nx\n```\n\n\nB\n\n```js\ny\n```\n\n```js\nz\n```\n\nC"),
+    "A\n\nB\n\nC"
+  );
 });
 
 test("safeJsonParse returns parsed JSON or fallback without throwing", () => {

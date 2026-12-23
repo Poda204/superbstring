@@ -6,6 +6,10 @@ This project follows the spirit of [Keep a Changelog](https://keepachangelog.com
 
 ## [Unreleased]
 
+### Fixed
+
+- `removeCodeBlocks` preserves blank lines between paragraphs and avoids collapsing unrelated line breaks across the whole string.
+
 ## [2.7.2]
 
 ### Fixed
