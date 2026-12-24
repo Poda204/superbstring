@@ -488,11 +488,44 @@ export const normalizeLineEndings = (
 };
 
 const blockTags = new Set([
-  "address", "article", "aside", "blockquote", "br", "dd", "div", "dl", "dt",
-  "fieldset", "figcaption", "figure", "footer", "form", "h1", "h2", "h3", "h4",
-  "h5", "h6", "header", "hr", "li", "main", "nav", "ol", "p", "pre", "section",
-  "table", "tbody", "tfoot", "thead", "tr", "ul",
+  "address", "article", "aside", "blockquote", "br", "dd", "details", "div",
+  "dl", "dt", "fieldset", "figcaption", "figure", "footer", "form", "h1", "h2",
+  "h3", "h4", "h5", "h6", "header", "hr", "li", "main", "nav", "ol", "option",
+  "p", "pre", "section", "summary", "table", "tbody", "tfoot", "thead", "tr",
+  "ul",
 ]);
+
+const cellTags = new Set(["td", "th"]);
+
+// Scans forward from a tag/declaration opener to the matching ">", ignoring ">" in quotes.
+const findClosingAngleBracket = (str: string, startIndex: number) => {
+  let quote = "";
+  let valueState: "none" | "expected" | "unquoted" = "none";
+  for (let i = startIndex; i < str.length; i++) {
+    const char = str.charAt(i);
+    if (quote !== "") {
+      if (char === quote) {
+        quote = "";
+        valueState = "none";
+      }
+    } else if (char === ">") {
+      return i;
+    } else if (/\s/.test(char)) {
+      if (valueState === "unquoted") {
+        valueState = "none";
+      }
+    } else if (valueState === "expected") {
+      if (char === '"' || char === "'") {
+        quote = char;
+      } else {
+        valueState = "unquoted";
+      }
+    } else if (valueState === "none" && char === "=") {
+      valueState = "expected";
+    }
+  }
+  return -1;
+};
 
 /**
  * Removes HTML comments and tags from a string.
@@ -506,10 +539,10 @@ export const stripHtml = (str: string) => {
   let copiedTo = 0;
   let index = str.indexOf("<");
   let hasCommentEnd = true;
-  // A block element or <br> separates text with one newline, but only between
-  // two pieces of text: leading/trailing separators are dropped so that, for
-  // example, "<p>Hello <strong>world</strong></p>" stays "Hello world".
-  let pendingNewline = false;
+  // A block element separates text with one newline and a table cell separates
+  // adjacent cells with a space, dropping leading/trailing separators so that,
+  // for example, "<p>Hello <strong>world</strong></p>" stays "Hello world".
+  let pendingSeparator: "none" | "space" | "newline" = "none";
 
   // Works on the last pieces only, because rescanning all the output is quadratic.
   const trimTrailingSpaces = () => {
@@ -531,59 +564,40 @@ export const stripHtml = (str: string) => {
     if (text === "") {
       return;
     }
-    if (pendingNewline) {
+    if (pendingSeparator !== "none") {
       if (/^\s+$/.test(text)) {
-        return; // Whitespace between block elements adds nothing.
+        return; // Whitespace between separated elements adds nothing.
       }
+      const sep = pendingSeparator === "newline" ? "\n" : " ";
       if (parts.length > 0 && !parts[parts.length - 1].endsWith("\n") && !text.startsWith("\n")) {
         trimTrailingSpaces();
-        parts.push("\n");
+        parts.push(sep);
         text = text.replace(/^[ \t]+/, "");
       }
-      pendingNewline = false;
+      pendingSeparator = "none";
     }
     parts.push(text);
   };
 
   while (index !== -1) {
     let end = -1;
-    let separator = false;
+    let separator: "none" | "space" | "newline" = "none";
     if (hasCommentEnd && str.startsWith("<!--", index)) {
       const commentEnd = str.indexOf("-->", index + 4);
       hasCommentEnd = commentEnd !== -1;
       end = hasCommentEnd ? commentEnd + 3 : -1;
+    } else if (/^<!doctype(?=\s|>)/i.test(str.slice(index, index + 10))) {
+      const doctypeEnd = findClosingAngleBracket(str, index + 9);
+      if (doctypeEnd === -1) {
+        break; // Unclosed declaration: keep the rest of the input as text.
+      }
+      end = doctypeEnd + 1;
     } else {
       const tag = /^<(\/?)([A-Za-z][A-Za-z0-9-]*)/.exec(str.slice(index, index + 64));
       if (tag) {
         // Find the closing ">", ignoring any ">" inside quoted attribute values.
         // A quote only counts at the start of a value, so alt=Bob's is not quoted.
-        let quote = "";
-        let valueState: "none" | "expected" | "unquoted" = "none";
-        let tagEnd = -1;
-        for (let i = index + tag[0].length; i < str.length; i++) {
-          const char = str.charAt(i);
-          if (quote !== "") {
-            if (char === quote) {
-              quote = "";
-              valueState = "none";
-            }
-          } else if (char === ">") {
-            tagEnd = i;
-            break;
-          } else if (/\s/.test(char)) {
-            if (valueState === "unquoted") {
-              valueState = "none";
-            }
-          } else if (valueState === "expected") {
-            if (char === '"' || char === "'") {
-              quote = char;
-            } else {
-              valueState = "unquoted";
-            }
-          } else if (valueState === "none" && char === "=") {
-            valueState = "expected";
-          }
-        }
+        const tagEnd = findClosingAngleBracket(str, index + tag[0].length);
         if (tagEnd === -1) {
           break; // Unclosed tag: keep the rest of the input as text.
         }
@@ -591,7 +605,11 @@ export const stripHtml = (str: string) => {
         const name = tag[2].toLowerCase();
         const isClosing = tag[1] === "/";
         const isSelfClosing = /\/\s*$/.test(str.slice(index, tagEnd));
-        separator = blockTags.has(name);
+        if (blockTags.has(name)) {
+          separator = "newline";
+        } else if (cellTags.has(name)) {
+          separator = "space";
+        }
         if (!isClosing && !isSelfClosing && (name === "script" || name === "style")) {
           // Drop the element together with its content.
           const closeTag = new RegExp(`</${name}\\s*>`, "gi");
@@ -605,8 +623,8 @@ export const stripHtml = (str: string) => {
     if (end !== -1) {
       appendText(str.slice(copiedTo, index));
       copiedTo = end;
-      if (separator) {
-        pendingNewline = true;
+      if (separator === "newline" || (separator === "space" && pendingSeparator === "none")) {
+        pendingSeparator = separator;
       }
     }
     index = str.indexOf("<", end === -1 ? index + 1 : end);

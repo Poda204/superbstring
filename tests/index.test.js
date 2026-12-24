@@ -412,6 +412,15 @@ test("stripHtml separates block elements and drops script/style content", () => 
   assert.equal(superbString.stripHtml("<p>Hello <strong>world</strong></p>"), "Hello world");
   assert.equal(superbString.stripHtml("<ul><li>One</li><li>Two</li></ul>"), "One\nTwo");
   assert.equal(superbString.stripHtml("<DIV>One</DIV> <div>Two</div>"), "One\nTwo");
+  assert.equal(superbString.stripHtml("<table><tr><td>Tea</td><td>5</td></tr></table>"), "Tea 5");
+  assert.equal(
+    superbString.stripHtml("<table><tr><th>Item</th><th>Qty</th></tr><tr><td>Tea</td><td>5</td></tr></table>"),
+    "Item Qty\nTea 5"
+  );
+  assert.equal(superbString.stripHtml("<select><option>One</option><option>Two</option></select>"), "One\nTwo");
+  assert.equal(superbString.stripHtml("<details><summary>More</summary>Body</details>"), "More\nBody");
+  assert.equal(superbString.stripHtml("<!DOCTYPE html><p>Hi</p>"), "Hi");
+  assert.equal(superbString.stripHtml("2 < 3 and <!DOCTYPE unclosed"), "2 < 3 and <!DOCTYPE unclosed");
 });
 
 test("stripHtml handles apostrophes in unquoted attribute values", () => {
@@ -472,6 +481,7 @@ test("cleanup and extraction stay fast on repeated unclosed syntax", () => {
   const cases = [
     ["stripHtml", "<a"],
     ["stripHtml", "<!--"],
+    ["stripHtml", "<!DOCTYPE "],
     ["extractEmails", "a"],
     ["extractEmails", "a@"],
     ["removeMarkdown", "["],
