@@ -10,6 +10,7 @@ This project follows the spirit of [Keep a Changelog](https://keepachangelog.com
 
 - `removeDuplicateLines` preserves blank lines instead of treating them as duplicates, and drops extra blank lines left behind when a repeated line is removed.
 - `sentenceCase` requires whitespace after sentence-ending punctuation and capitalizes Unicode letters.
+- `extractUrls` splits Markdown link pairs and trims unbalanced trailing `]` and `*` wrappers while keeping balanced brackets such as query arrays and IPv6 hosts intact.
 
 ## [2.7.3]
 

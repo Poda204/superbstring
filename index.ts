@@ -823,14 +823,19 @@ export const removeMarkdown = (str: string) => {
     .trim();
 };
 
-const trailingUrlPunctuation = new Set([".", ",", "!", "?", ";", ":", "`"]);
+const trailingUrlPunctuation = new Set([".", ",", "!", "?", ";", ":", "`", "*"]);
 
 const trimTrailingUrlPunctuation = (url: string) => {
   let openParens = 0;
   let closeParens = 0;
+  let openBrackets = 0;
+  let closeBrackets = 0;
   for (let i = 0; i < url.length; i++) {
-    if (url[i] === "(") openParens++;
-    else if (url[i] === ")") closeParens++;
+    const c = url[i];
+    if (c === "(") openParens++;
+    else if (c === ")") closeParens++;
+    else if (c === "[") openBrackets++;
+    else if (c === "]") closeBrackets++;
   }
 
   let end = url.length;
@@ -841,12 +846,36 @@ const trimTrailingUrlPunctuation = (url: string) => {
     } else if (ch === ")" && closeParens > openParens) {
       end--;
       closeParens--;
+    } else if (ch === "]" && closeBrackets > openBrackets) {
+      end--;
+      closeBrackets--;
     } else {
       break;
     }
   }
 
   return url.slice(0, end);
+};
+
+const splitMarkdownLinkUrls = (raw: string): string[] => {
+  const parts: string[] = [];
+  let start = 0;
+  let searchFrom = 0;
+
+  while (true) {
+    const sep = raw.indexOf("](", searchFrom);
+    if (sep === -1) break;
+    if (raw.startsWith("http://", sep + 2) || raw.startsWith("https://", sep + 2)) {
+      parts.push(raw.slice(start, sep));
+      start = sep + 2;
+      searchFrom = start;
+    } else {
+      searchFrom = sep + 2;
+    }
+  }
+
+  parts.push(raw.slice(start));
+  return parts;
 };
 
 /**
@@ -857,7 +886,7 @@ const trimTrailingUrlPunctuation = (url: string) => {
  */
 export const extractUrls = (str: string) => {
   const urls = str.match(/https?:\/\/[^\s<>"']+/g) || [];
-  return urls.map(trimTrailingUrlPunctuation);
+  return urls.flatMap(splitMarkdownLinkUrls).map(trimTrailingUrlPunctuation);
 };
 
 /**
