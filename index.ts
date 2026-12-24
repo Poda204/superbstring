@@ -359,7 +359,7 @@ export const noCase = (str: string) => {
  */
 export const sentenceCase = (str: string) => {
   const lower = str.toLowerCase();
-  return lower.replace(/(^\s*\w|[.!?]\s*\w)/g, (match) => match.toUpperCase());
+  return lower.replace(/(^\s*\p{L}|[.!?]\s+\p{L})/gu, (match) => match.toUpperCase());
 };
 
 /**
@@ -394,7 +394,9 @@ export const sentenceCount = (str: string) => {
 };
 
 /**
- * Removes repeated lines while preserving the first occurrence order.
+ * Removes repeated non-blank lines while preserving the first occurrence order and blank lines.
+ *
+ * Extra blank lines left behind by removing a duplicate are dropped.
  *
  * @param {string} str - The input string.
  * @returns {string} The text without duplicate lines.
@@ -402,14 +404,36 @@ export const sentenceCount = (str: string) => {
 export const removeDuplicateLines = (str: string) => {
   const seen = new Set<string>();
   const lines = normalizeLineEndings(str).split("\n");
-  const uniqueLines = lines.filter((line) => {
+  const uniqueLines: string[] = [];
+  let removedDuplicate = false;
+
+  for (const line of lines) {
+    if (line.trim() === "") {
+      if (!removedDuplicate || uniqueLines[uniqueLines.length - 1].trim() !== "") {
+        uniqueLines.push(line);
+      }
+      continue;
+    }
+
     if (seen.has(line)) {
-      return false;
+      removedDuplicate = true;
+      continue;
     }
 
     seen.add(line);
-    return true;
-  });
+    uniqueLines.push(line);
+    removedDuplicate = false;
+  }
+
+  if (removedDuplicate) {
+    while (uniqueLines.length > 0 && uniqueLines[uniqueLines.length - 1].trim() === "") {
+      uniqueLines.pop();
+    }
+    if (lines[lines.length - 1].trim() === "") {
+      uniqueLines.push("");
+    }
+  }
+
   return uniqueLines.join("\n");
 };
 
@@ -817,14 +841,19 @@ export const removeMarkdown = (str: string) => {
     .trim();
 };
 
-const trailingUrlPunctuation = new Set([".", ",", "!", "?", ";", ":", "`"]);
+const trailingUrlPunctuation = new Set([".", ",", "!", "?", ";", ":", "`", "*"]);
 
 const trimTrailingUrlPunctuation = (url: string) => {
   let openParens = 0;
   let closeParens = 0;
+  let openBrackets = 0;
+  let closeBrackets = 0;
   for (let i = 0; i < url.length; i++) {
-    if (url[i] === "(") openParens++;
-    else if (url[i] === ")") closeParens++;
+    const c = url[i];
+    if (c === "(") openParens++;
+    else if (c === ")") closeParens++;
+    else if (c === "[") openBrackets++;
+    else if (c === "]") closeBrackets++;
   }
 
   let end = url.length;
@@ -835,12 +864,36 @@ const trimTrailingUrlPunctuation = (url: string) => {
     } else if (ch === ")" && closeParens > openParens) {
       end--;
       closeParens--;
+    } else if (ch === "]" && closeBrackets > openBrackets) {
+      end--;
+      closeBrackets--;
     } else {
       break;
     }
   }
 
   return url.slice(0, end);
+};
+
+const splitMarkdownLinkUrls = (raw: string): string[] => {
+  const parts: string[] = [];
+  let start = 0;
+  let searchFrom = 0;
+
+  while (true) {
+    const sep = raw.indexOf("](", searchFrom);
+    if (sep === -1) break;
+    if (raw.startsWith("http://", sep + 2) || raw.startsWith("https://", sep + 2)) {
+      parts.push(raw.slice(start, sep));
+      start = sep + 2;
+      searchFrom = start;
+    } else {
+      searchFrom = sep + 2;
+    }
+  }
+
+  parts.push(raw.slice(start));
+  return parts;
 };
 
 /**
@@ -851,7 +904,7 @@ const trimTrailingUrlPunctuation = (url: string) => {
  */
 export const extractUrls = (str: string) => {
   const urls = str.match(/https?:\/\/[^\s<>"']+/g) || [];
-  return urls.map(trimTrailingUrlPunctuation);
+  return urls.flatMap(splitMarkdownLinkUrls).map(trimTrailingUrlPunctuation);
 };
 
 /**

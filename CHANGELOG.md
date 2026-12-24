@@ -8,6 +8,9 @@ This project follows the spirit of [Keep a Changelog](https://keepachangelog.com
 
 ### Fixed
 
+- `removeDuplicateLines` preserves blank lines instead of treating them as duplicates, and drops extra blank lines left behind when a repeated line is removed.
+- `sentenceCase` requires whitespace after sentence-ending punctuation and capitalizes Unicode letters.
+- `extractUrls` splits Markdown link pairs and trims unbalanced trailing `]` and `*` wrappers while keeping balanced brackets such as query arrays and IPv6 hosts intact.
 - `stripHtml` separates table cells (`<td>`/`<th>`) with a space, adds `<option>`, `<summary>`, and `<details>` as block breaks, and removes `<!DOCTYPE ...>` declarations.
 
 ## [2.7.3]

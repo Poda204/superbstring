@@ -211,6 +211,11 @@ test("case-string migration helpers normalize existing case styles", () => {
   assert.equal(superbString.sentenceCase("hELLO WORLD. tHIS is A TEST!"), "Hello world. This is a test!");
   assert.equal(superbString.sentenceCase("already sentence case."), "Already sentence case.");
   assert.equal(superbString.sentenceCase("no punctuation here"), "No punctuation here");
+  assert.equal(
+    superbString.sentenceCase("visit example.com or open index.js. thanks"),
+    "Visit example.com or open index.js. Thanks"
+  );
+  assert.equal(superbString.sentenceCase("ÉLAN VITAL. ÉTÉ."), "Élan vital. Été.");
   assert.equal(superbString.sentenceCase(""), "");
 });
 
@@ -240,6 +245,57 @@ test("cleanup helpers remove duplicate lines and normalize unicode", () => {
   assert.equal(superbString.normalizeUnicode("e\u0301"), "\u00e9");
   assert.equal(superbString.normalizeUnicode("\u00e9", "NFD"), "e\u0301");
   assert.equal(superbString.normalizeUnicode("", "NFKC"), "");
+});
+
+test("removeDuplicateLines preserves blank lines without leaving extras", () => {
+  assert.equal(
+    superbString.removeDuplicateLines("One.\n\nTwo.\n\nThree."),
+    "One.\n\nTwo.\n\nThree."
+  );
+  assert.equal(
+    superbString.removeDuplicateLines("One.\n\nTwo.\n\nOne.\n\nThree."),
+    "One.\n\nTwo.\n\nThree."
+  );
+  assert.equal(
+    superbString.removeDuplicateLines("\n\nOne.\n\nOne.\n\nTwo."),
+    "\n\nOne.\n\nTwo."
+  );
+  assert.equal(
+    superbString.removeDuplicateLines("One.\n\nTwo.\n\nOne."),
+    "One.\n\nTwo."
+  );
+  assert.equal(
+    superbString.removeDuplicateLines("One.\n\nTwo.\n\nOne.\n"),
+    "One.\n\nTwo.\n"
+  );
+  assert.equal(
+    superbString.removeDuplicateLines("One.\n\nTwo.\n\nOne.\n\n"),
+    "One.\n\nTwo.\n"
+  );
+  assert.equal(
+    superbString.removeDuplicateLines("One.\n\nTwo.\n\n\nOne.\n"),
+    "One.\n\nTwo.\n"
+  );
+  assert.equal(
+    superbString.removeDuplicateLines("One.\n\n\nOne.\n"),
+    "One.\n"
+  );
+  assert.equal(
+    superbString.removeDuplicateLines("One.\n\n\nTwo.\n\n"),
+    "One.\n\n\nTwo.\n\n"
+  );
+  assert.equal(
+    superbString.removeDuplicateLines("One.\n\nTwo.\n\nOne.\n\n\nThree."),
+    "One.\n\nTwo.\n\nThree."
+  );
+  assert.equal(
+    superbString.removeDuplicateLines("One.\n  \nTwo.\n  \nOne.\n  \nThree."),
+    "One.\n  \nTwo.\n  \nThree."
+  );
+  assert.equal(
+    superbString.removeDuplicateLines("One.\nTwo.\n\nOne.\nTwo."),
+    "One.\nTwo."
+  );
 });
 
 test("isSlug validates lowercase URL slug format", () => {
@@ -462,20 +518,38 @@ test("extractUrls returns http and https URLs without trailing punctuation", () 
   ]);
   assert.deepEqual(superbString.extractUrls("(Go to https://example.com.)"), ["https://example.com"]);
   assert.deepEqual(superbString.extractUrls("`https://a.com`"), ["https://a.com"]);
+  assert.deepEqual(superbString.extractUrls("[https://a.com](https://a.com)"), [
+    "https://a.com",
+    "https://a.com",
+  ]);
+  assert.deepEqual(superbString.extractUrls("[https://a.com]"), ["https://a.com"]);
+  assert.deepEqual(superbString.extractUrls("**https://a.com**"), ["https://a.com"]);
+  assert.deepEqual(superbString.extractUrls("https://a.com/?q[]=1 http://[::1]:3000/x"), [
+    "https://a.com/?q[]=1",
+    "http://[::1]:3000/x",
+  ]);
   assert.deepEqual(superbString.extractUrls("no url"), []);
 });
 
 test("extractUrls stays fast on long runs of punctuation and closing parentheses", () => {
   const dotInput = "http://a" + ".".repeat(40000) + "x";
   const parenInput = "http://a" + ")".repeat(40000) + "x";
+  const bracketInput = "http://a" + "]".repeat(40000) + "x";
+  const starInput = "http://a" + "*".repeat(40000) + "x";
   const trailingDotInput = "https://example.com" + ".".repeat(40000);
   const trailingParenInput = "https://example.com" + ")".repeat(40000);
+  const trailingBracketInput = "https://example.com" + "]".repeat(40000);
+  const trailingStarInput = "https://example.com" + "*".repeat(40000);
 
   for (const [input, expected] of [
     [dotInput, [dotInput]],
     [parenInput, [parenInput]],
+    [bracketInput, [bracketInput]],
+    [starInput, [starInput]],
     [trailingDotInput, ["https://example.com"]],
     [trailingParenInput, ["https://example.com"]],
+    [trailingBracketInput, ["https://example.com"]],
+    [trailingStarInput, ["https://example.com"]],
   ]) {
     const startedAt = Date.now();
     assert.deepEqual(superbString.extractUrls(input), expected);
