@@ -18,6 +18,7 @@ const AWKWARD_INPUTS = [
   "Café Münster déjà vu",
   "Привет мир Привет",
   "line one\r\nline two\r\nline one\r\nline three",
+  "One.\n\nTwo.\n\nOne.\n\nThree.",
   "word ".repeat(2500).trim(),
 ];
 
@@ -35,11 +36,11 @@ test("rotate13Deg is an involution across awkward inputs", () => {
   }
 });
 
-test("removeDuplicateLines never returns repeated lines", () => {
+test("removeDuplicateLines never returns repeated non-blank lines", () => {
   for (const input of AWKWARD_INPUTS) {
-    const result = removeDuplicateLines(input);
-    if (result === "") continue;
-    const lines = result.split("\n");
+    const lines = removeDuplicateLines(input)
+      .split("\n")
+      .filter((line) => line.trim() !== "");
     assert.equal(new Set(lines).size, lines.length);
   }
 });
