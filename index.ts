@@ -359,7 +359,7 @@ export const noCase = (str: string) => {
  */
 export const sentenceCase = (str: string) => {
   const lower = str.toLowerCase();
-  return lower.replace(/(^\s*\w|[.!?]\s*\w)/g, (match) => match.toUpperCase());
+  return lower.replace(/(^\s*\p{L}|[.!?]\s+\p{L})/gu, (match) => match.toUpperCase());
 };
 
 /**

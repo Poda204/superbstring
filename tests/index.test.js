@@ -211,6 +211,11 @@ test("case-string migration helpers normalize existing case styles", () => {
   assert.equal(superbString.sentenceCase("hELLO WORLD. tHIS is A TEST!"), "Hello world. This is a test!");
   assert.equal(superbString.sentenceCase("already sentence case."), "Already sentence case.");
   assert.equal(superbString.sentenceCase("no punctuation here"), "No punctuation here");
+  assert.equal(
+    superbString.sentenceCase("visit example.com or open index.js. thanks"),
+    "Visit example.com or open index.js. Thanks"
+  );
+  assert.equal(superbString.sentenceCase("ÉLAN VITAL. ÉTÉ."), "Élan vital. Été.");
   assert.equal(superbString.sentenceCase(""), "");
 });
 

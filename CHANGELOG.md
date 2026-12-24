@@ -9,6 +9,7 @@ This project follows the spirit of [Keep a Changelog](https://keepachangelog.com
 ### Fixed
 
 - `removeDuplicateLines` preserves blank lines instead of treating them as duplicates, and drops extra blank lines left behind when a repeated line is removed.
+- `sentenceCase` requires whitespace after sentence-ending punctuation and capitalizes Unicode letters.
 
 ## [2.7.3]
 
