@@ -774,3 +774,13 @@ test("extractJson stays fast on many unclosed brackets", () => {
     assert.ok(Date.now() - startedAt < 3000, unit);
   }
 });
+
+test("extractJson handles millions of escapes in a string without throwing", () => {
+  const escapes = "\\n".repeat(4_000_000);
+  const parsed = superbString.extractJson(`{"a":"${escapes}"}`);
+  assert.equal(parsed.a.length, 4_000_000);
+
+  const startedAt = Date.now();
+  assert.equal(superbString.extractJson(`{"a":"${escapes}`), null);
+  assert.ok(Date.now() - startedAt < 3000);
+});

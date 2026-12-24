@@ -1691,12 +1691,34 @@ export function safeJsonParse(str: string, fallback?: unknown): unknown {
  */
 const scanJsonContainer = (str: string, start: number, ends: Map<number, number>) => {
   const stack: number[] = [];
-  const string = /"[^"\\\u0000-\u001F]*(?:\\(?:["\\/bfnrt]|u[0-9A-Fa-f]{4})[^"\\\u0000-\u001F]*)*"/y;
+  const stringText = /[^"\\\u0000-\u001F]*/y;
+  // Bound per-match escape repetitions so millions of escapes never exhaust the regex stack.
+  const escapeChunk = /(?:\\(?:["\\/bfnrt]|u[0-9A-Fa-f]{4})[^"\\\u0000-\u001F]*){1,1024}/y;
   const scalar = /true|false|null|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/y;
   const space = /[ \t\r\n]*/y;
   const read = (pattern: RegExp, index: number) => {
     pattern.lastIndex = index;
     return pattern.test(str) ? pattern.lastIndex : -1;
+  };
+  const readString = (index: number) => {
+    if (str.charCodeAt(index) !== 34) {
+      return -1;
+    }
+    let cursor = read(stringText, index + 1);
+    while (cursor < str.length) {
+      const code = str.charCodeAt(cursor);
+      if (code === 34) {
+        return cursor + 1;
+      }
+      if (code !== 92) {
+        return -1;
+      }
+      cursor = read(escapeChunk, cursor);
+      if (cursor === -1) {
+        return -1;
+      }
+    }
+    return -1;
   };
 
   let index = start;
@@ -1721,7 +1743,7 @@ const scanJsonContainer = (str: string, start: number, ends: Map<number, number>
       index++;
       expected = isObject ? "key" : "value";
     } else if (expected === "key" || (expected === "first" && isObject)) {
-      index = read(string, index);
+      index = readString(index);
       if (index !== -1) {
         index = read(space, index);
         index = str.charAt(index) === ":" ? index + 1 : -1;
@@ -1732,7 +1754,7 @@ const scanJsonContainer = (str: string, start: number, ends: Map<number, number>
       index++;
       expected = "first";
     } else {
-      index = read(char === '"' ? string : scalar, index);
+      index = char === '"' ? readString(index) : read(scalar, index);
       expected = "next";
     }
   }
