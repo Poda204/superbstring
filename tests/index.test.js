@@ -247,6 +247,57 @@ test("cleanup helpers remove duplicate lines and normalize unicode", () => {
   assert.equal(superbString.normalizeUnicode("", "NFKC"), "");
 });
 
+test("removeDuplicateLines preserves blank lines without leaving extras", () => {
+  assert.equal(
+    superbString.removeDuplicateLines("One.\n\nTwo.\n\nThree."),
+    "One.\n\nTwo.\n\nThree."
+  );
+  assert.equal(
+    superbString.removeDuplicateLines("One.\n\nTwo.\n\nOne.\n\nThree."),
+    "One.\n\nTwo.\n\nThree."
+  );
+  assert.equal(
+    superbString.removeDuplicateLines("\n\nOne.\n\nOne.\n\nTwo."),
+    "\n\nOne.\n\nTwo."
+  );
+  assert.equal(
+    superbString.removeDuplicateLines("One.\n\nTwo.\n\nOne."),
+    "One.\n\nTwo."
+  );
+  assert.equal(
+    superbString.removeDuplicateLines("One.\n\nTwo.\n\nOne.\n"),
+    "One.\n\nTwo.\n"
+  );
+  assert.equal(
+    superbString.removeDuplicateLines("One.\n\nTwo.\n\nOne.\n\n"),
+    "One.\n\nTwo.\n"
+  );
+  assert.equal(
+    superbString.removeDuplicateLines("One.\n\nTwo.\n\n\nOne.\n"),
+    "One.\n\nTwo.\n"
+  );
+  assert.equal(
+    superbString.removeDuplicateLines("One.\n\n\nOne.\n"),
+    "One.\n"
+  );
+  assert.equal(
+    superbString.removeDuplicateLines("One.\n\n\nTwo.\n\n"),
+    "One.\n\n\nTwo.\n\n"
+  );
+  assert.equal(
+    superbString.removeDuplicateLines("One.\n\nTwo.\n\nOne.\n\n\nThree."),
+    "One.\n\nTwo.\n\nThree."
+  );
+  assert.equal(
+    superbString.removeDuplicateLines("One.\n  \nTwo.\n  \nOne.\n  \nThree."),
+    "One.\n  \nTwo.\n  \nThree."
+  );
+  assert.equal(
+    superbString.removeDuplicateLines("One.\nTwo.\n\nOne.\nTwo."),
+    "One.\nTwo."
+  );
+});
+
 test("isSlug validates lowercase URL slug format", () => {
   assert.equal(superbString.isSlug("hello-world-123"), true);
   assert.equal(superbString.isSlug("hello"), true);
