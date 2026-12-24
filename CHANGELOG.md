@@ -6,6 +6,10 @@ This project follows the spirit of [Keep a Changelog](https://keepachangelog.com
 
 ## [Unreleased]
 
+### Fixed
+
+- `removeDuplicateLines` preserves blank lines instead of treating them as duplicates, and drops extra blank lines left behind when a repeated line is removed.
+
 ## [2.7.3]
 
 ### Fixed
