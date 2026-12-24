@@ -262,7 +262,7 @@ sentenceCount("One. Two! Three?"); // 3
 | `removeExtraSpaces(str)` | Collapse whitespace, trim, and remove spaces before `.`, `,`, `!`, `?`, `;`, and `:`. |
 | `removeAllSpaces(str)` | Remove all whitespace. |
 | `removeAllSymbols(str)` | Keep alphanumeric characters and spaces. |
-| `removeDuplicateLines(str)` | Remove repeated lines while keeping first occurrences. |
+| `removeDuplicateLines(str)` | Remove repeated non-blank lines while keeping first occurrences. Blank lines are preserved instead of deduplicated, and extra blank lines left behind by removed duplicates are dropped. |
 | `stripHtml(str)` | Remove HTML comments and tags for text cleanup. |
 | `removeMarkdown(str)` | Remove common Markdown syntax while keeping readable text. |
 | `removeCodeBlocks(str)` | Remove triple-backtick fenced Markdown code blocks. |

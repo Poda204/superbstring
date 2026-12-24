@@ -211,6 +211,11 @@ test("case-string migration helpers normalize existing case styles", () => {
   assert.equal(superbString.sentenceCase("hELLO WORLD. tHIS is A TEST!"), "Hello world. This is a test!");
   assert.equal(superbString.sentenceCase("already sentence case."), "Already sentence case.");
   assert.equal(superbString.sentenceCase("no punctuation here"), "No punctuation here");
+  assert.equal(
+    superbString.sentenceCase("visit example.com or open index.js. thanks"),
+    "Visit example.com or open index.js. Thanks"
+  );
+  assert.equal(superbString.sentenceCase("ÉLAN VITAL. ÉTÉ."), "Élan vital. Été.");
   assert.equal(superbString.sentenceCase(""), "");
 });
 
@@ -240,6 +245,57 @@ test("cleanup helpers remove duplicate lines and normalize unicode", () => {
   assert.equal(superbString.normalizeUnicode("e\u0301"), "\u00e9");
   assert.equal(superbString.normalizeUnicode("\u00e9", "NFD"), "e\u0301");
   assert.equal(superbString.normalizeUnicode("", "NFKC"), "");
+});
+
+test("removeDuplicateLines preserves blank lines without leaving extras", () => {
+  assert.equal(
+    superbString.removeDuplicateLines("One.\n\nTwo.\n\nThree."),
+    "One.\n\nTwo.\n\nThree."
+  );
+  assert.equal(
+    superbString.removeDuplicateLines("One.\n\nTwo.\n\nOne.\n\nThree."),
+    "One.\n\nTwo.\n\nThree."
+  );
+  assert.equal(
+    superbString.removeDuplicateLines("\n\nOne.\n\nOne.\n\nTwo."),
+    "\n\nOne.\n\nTwo."
+  );
+  assert.equal(
+    superbString.removeDuplicateLines("One.\n\nTwo.\n\nOne."),
+    "One.\n\nTwo."
+  );
+  assert.equal(
+    superbString.removeDuplicateLines("One.\n\nTwo.\n\nOne.\n"),
+    "One.\n\nTwo.\n"
+  );
+  assert.equal(
+    superbString.removeDuplicateLines("One.\n\nTwo.\n\nOne.\n\n"),
+    "One.\n\nTwo.\n"
+  );
+  assert.equal(
+    superbString.removeDuplicateLines("One.\n\nTwo.\n\n\nOne.\n"),
+    "One.\n\nTwo.\n"
+  );
+  assert.equal(
+    superbString.removeDuplicateLines("One.\n\n\nOne.\n"),
+    "One.\n"
+  );
+  assert.equal(
+    superbString.removeDuplicateLines("One.\n\n\nTwo.\n\n"),
+    "One.\n\n\nTwo.\n\n"
+  );
+  assert.equal(
+    superbString.removeDuplicateLines("One.\n\nTwo.\n\nOne.\n\n\nThree."),
+    "One.\n\nTwo.\n\nThree."
+  );
+  assert.equal(
+    superbString.removeDuplicateLines("One.\n  \nTwo.\n  \nOne.\n  \nThree."),
+    "One.\n  \nTwo.\n  \nThree."
+  );
+  assert.equal(
+    superbString.removeDuplicateLines("One.\nTwo.\n\nOne.\nTwo."),
+    "One.\nTwo."
+  );
 });
 
 test("isSlug validates lowercase URL slug format", () => {

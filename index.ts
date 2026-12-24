@@ -359,7 +359,7 @@ export const noCase = (str: string) => {
  */
 export const sentenceCase = (str: string) => {
   const lower = str.toLowerCase();
-  return lower.replace(/(^\s*\w|[.!?]\s*\w)/g, (match) => match.toUpperCase());
+  return lower.replace(/(^\s*\p{L}|[.!?]\s+\p{L})/gu, (match) => match.toUpperCase());
 };
 
 /**
@@ -394,7 +394,9 @@ export const sentenceCount = (str: string) => {
 };
 
 /**
- * Removes repeated lines while preserving the first occurrence order.
+ * Removes repeated non-blank lines while preserving the first occurrence order and blank lines.
+ *
+ * Extra blank lines left behind by removing a duplicate are dropped.
  *
  * @param {string} str - The input string.
  * @returns {string} The text without duplicate lines.
@@ -402,14 +404,36 @@ export const sentenceCount = (str: string) => {
 export const removeDuplicateLines = (str: string) => {
   const seen = new Set<string>();
   const lines = normalizeLineEndings(str).split("\n");
-  const uniqueLines = lines.filter((line) => {
+  const uniqueLines: string[] = [];
+  let removedDuplicate = false;
+
+  for (const line of lines) {
+    if (line.trim() === "") {
+      if (!removedDuplicate || uniqueLines[uniqueLines.length - 1].trim() !== "") {
+        uniqueLines.push(line);
+      }
+      continue;
+    }
+
     if (seen.has(line)) {
-      return false;
+      removedDuplicate = true;
+      continue;
     }
 
     seen.add(line);
-    return true;
-  });
+    uniqueLines.push(line);
+    removedDuplicate = false;
+  }
+
+  if (removedDuplicate) {
+    while (uniqueLines.length > 0 && uniqueLines[uniqueLines.length - 1].trim() === "") {
+      uniqueLines.pop();
+    }
+    if (lines[lines.length - 1].trim() === "") {
+      uniqueLines.push("");
+    }
+  }
+
   return uniqueLines.join("\n");
 };
 
